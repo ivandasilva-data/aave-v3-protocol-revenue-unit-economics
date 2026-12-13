@@ -1,15 +1,15 @@
-# Aave V3 (Ethereum) — Protocol Revenue, Reserve Factor Unit Economics & Liquidity Elasticity
+# Aave V3 (Ethereum) — Protocol Revenue, Reserve Factor Unit Economics & Rate Correlation Analysis
 
 ![Static Badge](https://img.shields.io/badge/SQL-DuneSQL-orange) ![Static Badge](https://img.shields.io/badge/Python-Pandas_SciPy_Matplotlib-blue) ![Static Badge](https://img.shields.io/badge/Domain-DeFi_Unit_Economics-green)
 
 > **Key Takeaway:** Between Feb 2023 and Nov 2026, Aave V3's five core Ethereum reserves generated **$1,120.19M ($1.12B) in estimated gross borrower interest** and **$128.53M in retained protocol revenue** across **$416.32B in gross borrow volume**, with **WETH ($48.12M; 37.44%)** out-earning USDT ($42.08M) in net protocol revenue due to its higher 15% Reserve Factor.
 
 ## Executive Summary
-End-to-end financial and econometric analysis of **Aave V3** on **Ethereum Mainnet** (Feb 2023 – Nov 2026) combining **DuneSQL** (decoded `Pool_evt_ReserveDataUpdated` events and `lending.supply` / `lending.borrow` flows) with **Python (`Pandas`, `SciPy`, `Matplotlib`)** across the protocol's five core markets (`WETH`, `USDT`, `USDC`, `wstETH`, `WBTC`):
+End-to-end financial and statistical analysis of **Aave V3** on **Ethereum Mainnet** (Feb 2023 – Nov 2026) combining **DuneSQL** (decoded `Pool_evt_ReserveDataUpdated` events and `lending.supply` / `lending.borrow` flows) with **Python (`Pandas`, `SciPy`, `Matplotlib`)** across the protocol's five core markets (`WETH`, `USDT`, `USDC`, `wstETH`, `WBTC`):
 
 * **Reserve Factor Multiplier Makes WETH the Top Revenue Engine:** While **USDT** generated the highest cumulative gross borrower interest (**$420.76M**) and **USDC** maintained the highest average utilization (**85.59%**), **WETH** captured the largest share of retained treasury revenue (**$48.12M**, or **37.44%** of total protocol revenue) because its **15% Reserve Factor** retains 50% more per dollar of interest than the **10% Reserve Factor** on USDT (**$42.08M; 32.73%**) and USDC (**$37.13M; 28.89%**).
 * **Clear Functional Split Between Debt Markets and Collateral Reserves:** Core borrowing markets (`WETH`, `USDT`, `USDC`) operated at **78%–86% average utilization** and generated **99.06%** of total protocol revenue. Conversely, `wstETH` (**13.77% utilization; 0.59% revenue share**) and `WBTC` (**7.30% utilization; 0.35% revenue share**) functioned primarily as collateral backing stablecoin and ETH debt.
-* **Regime-Dependent Rate Elasticity Across Assets:** Pearson correlation tests across 46 monthly observations reveal strong positive utilization-to-borrow-APR elasticity in **WBTC (`r = +0.772, p = 3.47e-10`)**, whereas **USDC (`r = +0.090, p = 0.552`)** and **USDT (`r = +0.031, p = 0.840`)** show near-zero linear correlation due to governance-adjusted interest rate slope parameters (*kink* updates) and macro liquidity regimes (such as the March 2023 banking crisis spike when USDT borrow APR surged to **27.78%**).
+* **Regime-Dependent Utilization–Rate Correlations Across Assets:** Observational Pearson correlation tests across 46 monthly periods reveal strong positive linear association between utilization and borrow APR in **WBTC (`r = +0.772, p = 3.47e-10`)** and a moderate negative correlation in **WETH (`r = -0.318, p = 0.031`)** reflecting shifting market regimes and liquidity expansion. Conversely, **USDC (`r = +0.090, p = 0.552`)** and **USDT (`r = +0.031, p = 0.840`)** exhibit near-zero linear correlation due to governance-adjusted interest rate slope parameters (*kink* updates) and macro liquidity shocks (such as the March 2023 banking crisis spike when USDT borrow APR surged to **27.78%**).
 
 ---
 
@@ -26,7 +26,7 @@ End-to-end financial and econometric analysis of **Aave V3** on **Ethereum Mainn
 
 ---
 
-## Visual & Econometric Analysis (Python)
+## Visual & Statistical Analysis (Python)
 
 ### 1. Monthly Protocol Revenue Trajectory by Reserve
 ![Monthly Protocol Revenue](images/01_monthly_protocol_revenue.png)
@@ -34,7 +34,7 @@ End-to-end financial and econometric analysis of **Aave V3** on **Ethereum Mainn
 ### 2. Gross Borrower Interest vs. Protocol Revenue Retained
 ![Fees vs Protocol Revenue](images/02_fees_vs_protocol_revenue.png)
 
-### 3. Interest Rate Curve & Utilization Elasticity
+### 3. Interest Rate Model & Utilization–APR Distribution
 ![Utilization vs Borrow APR](images/03_utilization_vs_borrow_apr.png)
 
 ---
@@ -49,6 +49,7 @@ End-to-end financial and econometric analysis of **Aave V3** on **Ethereum Mainn
 
 ## Tech Stack & Methodological Limitations
 * **Stack:** DuneSQL (Trino) over `aave_v3_ethereum.Pool_evt_ReserveDataUpdated`, `lending.supply`, and `lending.borrow`; statistical modeling and visualization in **Python (`Pandas`, `SciPy`, `Matplotlib`)**.
-* **Ray Unit Normalization (`10^27`):** On-chain interest rates (`variableBorrowRate`, `liquidityRate`) are stored in 27-decimal `Ray` units and divided by `1e25` to express annualized percentage rates (`APR %`).
-* **Net Flow TVL & Debt Approximation:** Active supply TVL and outstanding debt are estimated via cumulative USD net flows (`SUM(amount_usd)`) from protocol launch (`Feb 2023`); because historical USD valuations fluctuate with asset price movements (`WETH`, `WBTC`, `wstETH`), utilization and accrued interest figures represent flow-weighted USD estimates rather than exact block-by-block oracle snapshots.
-* **Static Reserve Factor Baseline:** Protocol revenue applies current canonical Reserve Factors (`10%` USDC/USDT, `15%` WETH/wstETH, `20%` WBTC) across the observation window rather than tracking intermediate governance parameter adjustments, and excludes flashloan fees and liquidation protocol fees.
+* **Signed Flow Semantics (`lending.supply` & `lending.borrow`):** Verified directly on Dune's standardized lending tables that inflows (`supply`, `borrow`) carry positive `amount_usd` values while outflows (`withdraw`, `repay`) carry negative `amount_usd` values, enabling direct net-flow aggregation via `SUM(amount_usd)`.
+* **Ray Unit Normalization & Event-Based Averaging:** On-chain interest rates (`variableBorrowRate`, `liquidityRate`) are stored in 27-decimal `Ray` units and divided by `1e25` to express annualized percentage rates (`APR %`). Monthly APR figures represent event-level averages across `ReserveDataUpdated` emissions rather than time-weighted continuous integrals.
+* **Month-End Balance & Revenue Approximation:** Active supply TVL and outstanding debt are approximated via cumulative USD net flows at each month's close (`SUM(amount_usd)` since Feb 2023), and monthly accrued interest is estimated via `Month-End Debt * (Avg Monthly APR / 12) * Reserve Factor` rather than exact block-by-block borrower accrual or time-weighted average balances.
+* **Observational Correlation & Static Reserve Factors:** Pearson correlation metrics (`r`, `p-value`) measure observational linear association across monthly periods rather than causal percentage elasticity. Protocol revenue applies canonical Reserve Factors (`10%` USDC/USDT, `15%` WETH/wstETH, `20%` WBTC) and excludes flashloan and liquidation protocol fees.
