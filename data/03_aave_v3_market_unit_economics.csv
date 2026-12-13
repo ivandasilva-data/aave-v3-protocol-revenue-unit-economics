@@ -1,0 +1,6 @@
+symbol,reserve_factor_pct,total_gross_borrow_billions_usd,avg_utilization_pct,mean_borrow_apr_pct,mean_supply_apr_pct,est_cum_gross_fees_millions_usd,est_cum_protocol_rev_millions_usd,pct_of_protocol_revenue
+WETH,15.00,193.43,79.97,2.77,1.86,320.83,48.12,37.44
+USDT,10.00,113.17,78.09,6.69,5.06,420.76,42.08,32.73
+USDC,10.00,96.64,85.59,6.23,4.8,371.32,37.13,28.89
+wstETH,15.00,7.13,13.77,0.3,0.03,5.02,0.75,0.59
+WBTC,20.00,5.95,7.3,0.73,0.06,2.26,0.45,0.35
